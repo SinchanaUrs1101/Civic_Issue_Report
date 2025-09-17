@@ -1,0 +1,892 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Staff Dashboard - Civic Issue Reporting System</title>
+    <script src="https://cdn.socket.io/4.7.2/socket.io.min.js"></script>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 10px;
+            background-color: #f5f5f5;
+        }
+
+        @media (min-width: 768px) {
+            body {
+                padding: 20px;
+            }
+        }
+        .header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+        .container {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-bottom: 20px;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: bold;
+        }
+        input, select, button, textarea {
+            width: 100%;
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            box-sizing: border-box;
+        }
+        button {
+            background-color: #007bff;
+            color: white;
+            border: none;
+            cursor: pointer;
+            font-size: 16px;
+            padding: 10px 20px;
+            border-radius: 4px;
+            margin: 5px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        .btn-success {
+            background-color: #28a745;
+        }
+        .btn-success:hover {
+            background-color: #218838;
+        }
+        .btn-warning {
+            background-color: #ffc107;
+            color: #212529;
+        }
+        .btn-warning:hover {
+            background-color: #e0a800;
+        }
+        .btn-secondary {
+            background-color: #6c757d;
+        }
+        .btn-secondary:hover {
+            background-color: #5a6268;
+        }
+        .error {
+            color: #dc3545;
+            background-color: #f8d7da;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .success {
+            color: #155724;
+            background-color: #d4edda;
+            padding: 10px;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .hidden {
+            display: none;
+        }
+        .login-options {
+            display: grid;
+            grid-template-columns: 1fr;
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        @media (min-width: 640px) {
+            .login-options {
+                grid-template-columns: repeat(2, 1fr);
+                gap: 20px;
+            }
+        }
+
+        @media (min-width: 1024px) {
+            .login-options {
+                grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            }
+        }
+        .login-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            text-align: center;
+            border: 2px solid transparent;
+            transition: all 0.3s ease;
+        }
+        .login-card:hover {
+            border-color: #007bff;
+            transform: translateY(-2px);
+        }
+        .category-badge {
+            display: inline-block;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-bottom: 10px;
+            color: white;
+        }
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        @media (min-width: 768px) {
+            .stats {
+                grid-template-columns: repeat(4, 1fr);
+                gap: 20px;
+            }
+        }
+        .stat-card {
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            text-align: center;
+        }
+        .stat-number {
+            font-size: 2em;
+            font-weight: bold;
+            color: #007bff;
+        }
+        .issue-card {
+            background: #f8f9fa;
+            padding: 15px;
+            border-radius: 8px;
+            margin: 10px 0;
+            border-left: 4px solid #007bff;
+        }
+        .issue-header {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        @media (min-width: 768px) {
+            .issue-header {
+                flex-direction: row;
+                justify-content: space-between;
+                align-items: center;
+                gap: 0;
+            }
+        }
+        .status-badge {
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .status-pending {
+            background-color: #ffc107;
+            color: #212529;
+        }
+        .status-in-progress {
+            background-color: #007bff;
+            color: white;
+        }
+        .status-resolved {
+            background-color: #28a745;
+            color: white;
+        }
+        .status {
+            padding: 10px;
+            background-color: #e9ecef;
+            border-radius: 4px;
+            margin: 10px 0;
+        }
+        .notification {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            padding: 15px;
+            border-radius: 8px;
+            color: white;
+            font-weight: bold;
+            z-index: 1000;
+            display: none;
+        }
+        .notification.success {
+            background-color: #28a745;
+        }
+        .notification.error {
+            background-color: #dc3545;
+        }
+        .notification.info {
+            background-color: #17a2b8;
+        }
+
+        /* Responsive button styles */
+        @media (max-width: 767px) {
+            button {
+                font-size: 14px;
+                padding: 12px 16px;
+            }
+
+            .login-card {
+                padding: 15px;
+            }
+
+            .stat-card {
+                padding: 15px;
+            }
+
+            .container {
+                padding: 15px;
+            }
+
+            .header {
+                padding: 15px;
+            }
+
+            .header h1 {
+                font-size: 1.5rem;
+            }
+
+            .stat-number {
+                font-size: 1.5em;
+            }
+        }
+
+        /* Responsive table styles */
+        .table-responsive {
+            overflow-x: auto;
+            -webkit-overflow-scrolling: touch;
+        }
+
+        @media (max-width: 767px) {
+            .issue-card {
+                padding: 12px;
+            }
+
+            .issue-card .form-group select,
+            .issue-card .form-group button {
+                width: 100%;
+                margin-bottom: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="header">
+        <h1>🏛️ Staff Dashboard</h1>
+        <p>Civic Issue Reporting System - Staff Management Portal</p>
+        <div id="backend-status">Checking connection...</div>
+    </div>
+
+    <!-- Login Section -->
+    <div class="container" id="login-section">
+        <h2>👷 Staff Login</h2>
+        <p>Select your department to access category-specific issues:</p>
+        
+        <div class="login-options">
+            <div class="login-card">
+                <div class="category-badge" style="background-color: #8B4513;">🛣️ ROAD</div>
+                <h3>Road Maintenance</h3>
+                <p>Handle road repairs, potholes, and infrastructure issues</p>
+                <button onclick="quickLogin('road.staff@civicreport.com', 'road123')">Login as Road Staff</button>
+            </div>
+            
+            <div class="login-card">
+                <div class="category-badge" style="background-color: #FFD700;">💡 ELECTRICITY</div>
+                <h3>Street Lighting</h3>
+                <p>Manage street lights and electrical infrastructure</p>
+                <button onclick="quickLogin('lighting.staff@civicreport.com', 'lighting123')">Login as Electricity Staff</button>
+            </div>
+            
+            <div class="login-card">
+                <div class="category-badge" style="background-color: #228B22;">🗑️ WASTE</div>
+                <h3>Waste Management</h3>
+                <p>Handle garbage collection and waste disposal issues</p>
+                <button onclick="quickLogin('waste.staff@civicreport.com', 'waste123')">Login as Waste Staff</button>
+            </div>
+            
+            <div class="login-card">
+                <div class="category-badge" style="background-color: #4169E1;">💧 WATER</div>
+                <h3>Water Department</h3>
+                <p>Manage water supply and drainage issues</p>
+                <button onclick="quickLogin('water.staff@civicreport.com', 'water123')">Login as Water Staff</button>
+            </div>
+            
+            <div class="login-card">
+                <div class="category-badge" style="background-color: #9932CC;">🔧 GENERAL</div>
+                <h3>General Services</h3>
+                <p>Handle miscellaneous and other category issues</p>
+                <button onclick="quickLogin('general.staff@civicreport.com', 'general123')">Login as General Staff</button>
+            </div>
+        </div>
+        
+        <div id="login-message"></div>
+    </div>
+
+    <!-- Main Dashboard Section -->
+    <div class="container hidden" id="dashboard-section">
+        <div class="issue-header">
+            <div>
+                <h2>Welcome, <span id="staff-name"></span>!</h2>
+                <div class="category-badge" id="staff-category"></div>
+            </div>
+            <div>
+                <button onclick="openAdminView()" class="btn-warning">View as Admin</button>
+                <button onclick="logout()" class="btn-secondary">Logout</button>
+            </div>
+        </div>
+
+        <!-- Navigation Menu -->
+        <div class="container">
+            <h3>🛠️ Staff Tools</h3>
+            <div class="stats">
+                <div class="stat-card" style="cursor: pointer;">
+                    <h4>📋 Manage Issues</h4>
+                    <p>View and update issues in your category</p>
+                    <button onclick="event.preventDefault(); event.stopPropagation(); scrollToIssues();" style="width: 100%; margin-top: 10px;">Go to Issues</button>
+                </div>
+                <div class="stat-card" style="cursor: pointer;">
+                    <h4>📊 View Statistics</h4>
+                    <p>See issue statistics and trends</p>
+                    <button onclick="event.preventDefault(); event.stopPropagation(); scrollToStats();" style="width: 100%; margin-top: 10px;">View Stats</button>
+                </div>
+                <div class="stat-card" style="cursor: pointer;">
+                    <h4>👑 Admin View</h4>
+                    <p>Open admin dashboard (all categories)</p>
+                    <button onclick="event.preventDefault(); event.stopPropagation(); openAdminDashboard();" style="width: 100%; margin-top: 10px;">Open Admin</button>
+                </div>
+                <div class="stat-card" style="cursor: pointer;">
+                    <h4>🔄 Refresh Data</h4>
+                    <p>Reload all dashboard data</p>
+                    <button onclick="event.preventDefault(); event.stopPropagation(); refreshAllData();" style="width: 100%; margin-top: 10px;">Refresh</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Real-time Status -->
+        <div class="container">
+            <div class="status">
+                <strong>System Status:</strong> 
+                <span id="real-time-status">🟡 Connecting...</span>
+                <span style="margin-left: 20px;">
+                    <strong>Email Notifications:</strong> 
+                    <span style="color: green;">✅ Active - Users receive emails when you update issue status</span>
+                </span>
+            </div>
+        </div>
+        
+        <!-- Statistics -->
+        <div class="container" id="stats-section">
+            <h3>📊 Issue Statistics</h3>
+            <div class="stats">
+                <div class="stat-card">
+                    <div class="stat-number" id="total-issues">0</div>
+                    <div>Total Issues</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="pending-issues">0</div>
+                    <div>Pending</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="progress-issues">0</div>
+                    <div>In Progress</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-number" id="resolved-issues">0</div>
+                    <div>Resolved</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Issues Management -->
+        <div class="container" id="issues-section">
+            <div class="issue-header">
+                <h3>📋 Issues in Your Category</h3>
+                <div>
+                    <button onclick="loadStaffIssues()" class="btn-success">Refresh Issues</button>
+                    <button onclick="openAdminView()" class="btn-warning">View as Admin</button>
+                </div>
+            </div>
+            
+            <div class="form-group">
+                <label for="status-filter">Filter by Status:</label>
+                <select id="status-filter" onchange="loadStaffIssues()">
+                    <option value="">All Statuses</option>
+                    <option value="Pending">Pending</option>
+                    <option value="In Progress">In Progress</option>
+                    <option value="Resolved">Resolved</option>
+                </select>
+            </div>
+            
+            <div id="issues-list"></div>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="notification" class="notification"></div>
+
+    <script>
+        const API_BASE = 'http://localhost:5000';
+        let authToken = null;
+        let currentUser = null;
+        let socket = null;
+
+        // Show notification
+        function showNotification(message, type = 'info') {
+            const notification = document.getElementById('notification');
+            notification.textContent = message;
+            notification.className = `notification ${type}`;
+            notification.style.display = 'block';
+
+            setTimeout(() => {
+                notification.style.display = 'none';
+            }, 5000);
+        }
+
+        // Check backend status
+        async function checkBackendStatus() {
+            try {
+                const response = await fetch(`${API_BASE}/health`);
+                const data = await response.json();
+                document.getElementById('backend-status').innerHTML =
+                    `✅ Connected - ${data.collections.users} users, ${data.collections.issues} issues`;
+            } catch (error) {
+                document.getElementById('backend-status').innerHTML =
+                    `❌ Backend not running on ${API_BASE}`;
+            }
+        }
+
+        // Quick login function
+        async function quickLogin(email, password) {
+            try {
+                const response = await fetch(`${API_BASE}/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ email, password })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    authToken = data.access_token;
+                    currentUser = data.user;
+
+                    document.getElementById('staff-name').textContent = currentUser.name;
+                    document.getElementById('staff-category').textContent = `${currentUser.category} Department`;
+                    document.getElementById('staff-category').style.backgroundColor = getCategoryColor(currentUser.category);
+
+                    document.getElementById('login-section').classList.add('hidden');
+                    document.getElementById('dashboard-section').classList.remove('hidden');
+
+                    showNotification(`Welcome ${currentUser.name}! Logged in successfully.`, 'success');
+
+                    // Initialize WebSocket and load data
+                    initializeWebSocket();
+                    loadStaffIssues();
+                } else {
+                    showNotification(`Login failed: ${data.error}`, 'error');
+                }
+            } catch (error) {
+                showNotification(`Connection error: ${error.message}`, 'error');
+            }
+        }
+
+        // Get category color
+        function getCategoryColor(category) {
+            switch(category) {
+                case 'Road': return '#8B4513';
+                case 'Electricity': return '#FFD700';
+                case 'Waste': return '#228B22';
+                case 'Water': return '#4169E1';
+                case 'Other': return '#9932CC';
+                default: return '#6c757d';
+            }
+        }
+
+        // WebSocket initialization
+        function initializeWebSocket() {
+            try {
+                socket = io(API_BASE);
+
+                socket.on('connect', function() {
+                    console.log('Connected to WebSocket server');
+                    document.getElementById('real-time-status').innerHTML =
+                        '<span style="color: green;">🟢 Real-time connection active</span>';
+
+                    // Join staff room for notifications
+                    if (authToken) {
+                        socket.emit('join_room', {room: 'staff'});
+                        socket.emit('join_room', {room: `staff_${currentUser.category}`});
+                    }
+                });
+
+                socket.on('disconnect', function() {
+                    console.log('Disconnected from WebSocket server');
+                    document.getElementById('real-time-status').innerHTML =
+                        '<span style="color: red;">🔴 Real-time connection lost</span>';
+                });
+
+                socket.on('status_update', function(data) {
+                    console.log('Status update received:', data);
+                    // Refresh issues list when status updates occur
+                    loadStaffIssues();
+
+                    // Show notification
+                    if (data.title) {
+                        showNotification(`📧 Issue Updated: "${data.title}" is now ${data.status}`, 'info');
+                    }
+                });
+
+                socket.on('notification', function(data) {
+                    console.log('Notification received:', data);
+                    if (data.type === 'new_issue') {
+                        // Refresh issues list when new issues are reported
+                        loadStaffIssues();
+                        showNotification(`🆕 New Issue: ${data.message}`, 'info');
+                    }
+                });
+
+            } catch (error) {
+                console.error('WebSocket connection failed:', error);
+                document.getElementById('real-time-status').innerHTML =
+                    '<span style="color: red;">🔴 Real-time connection failed</span>';
+            }
+        }
+
+        // Load staff issues
+        async function loadStaffIssues() {
+            if (!authToken) {
+                console.error('No auth token available');
+                showNotification('Please login first', 'error');
+                return;
+            }
+
+            try {
+                const statusFilter = document.getElementById('status-filter').value;
+                let url = `${API_BASE}/staff/reports`;
+                if (statusFilter && statusFilter !== 'all') {
+                    url += `?status=${statusFilter}`;
+                }
+
+                console.log('Loading staff issues from:', url);
+                console.log('Auth token:', authToken ? 'Present' : 'Missing');
+
+                const response = await fetch(url, {
+                    headers: {
+                        'Authorization': `Bearer ${authToken}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                console.log('Response status:', response.status);
+                const data = await response.json();
+                console.log('Response data:', data);
+
+                if (response.ok) {
+                    // Verify category filtering
+                    if (data.issues && data.category) {
+                        const wrongCategoryIssues = data.issues.filter(issue => issue.category !== data.category);
+                        if (wrongCategoryIssues.length > 0) {
+                            console.warn('Category filtering issue detected:', wrongCategoryIssues);
+                        }
+
+                        console.log(`Loaded ${data.issues.length} issues for ${data.category} category`);
+                        showNotification(`Loaded ${data.issues.length} ${data.category} issues`, 'success');
+                    }
+
+                    updateStatistics(data.issues);
+                    displayIssues(data.issues);
+
+                    // Update real-time status
+                    document.getElementById('real-time-status').innerHTML =
+                        '<span style="color: green;">🟢 Connected - Real-time updates active</span>';
+                } else {
+                    console.error('API error:', data);
+                    document.getElementById('issues-list').innerHTML =
+                        `<div class="error">Error loading issues: ${data.error || 'Unknown error'}</div>`;
+                    showNotification(`Error: ${data.error || 'Failed to load issues'}`, 'error');
+                }
+            } catch (error) {
+                console.error('Connection error:', error);
+                document.getElementById('issues-list').innerHTML =
+                    `<div class="error">Connection error: ${error.message}</div>`;
+
+                // Update real-time status
+                document.getElementById('real-time-status').innerHTML =
+                    '<span style="color: red;">🔴 Connection error</span>';
+
+                showNotification(`Connection error: ${error.message}`, 'error');
+            }
+        }
+
+        // Update statistics
+        function updateStatistics(issues) {
+            const stats = {
+                total: issues.length,
+                pending: issues.filter(i => i.status === 'Pending').length,
+                progress: issues.filter(i => i.status === 'In Progress').length,
+                resolved: issues.filter(i => i.status === 'Resolved').length
+            };
+
+            document.getElementById('total-issues').textContent = stats.total;
+            document.getElementById('pending-issues').textContent = stats.pending;
+            document.getElementById('progress-issues').textContent = stats.progress;
+            document.getElementById('resolved-issues').textContent = stats.resolved;
+        }
+
+        // Display issues
+        function displayIssues(issues) {
+            const issuesList = document.getElementById('issues-list');
+
+            if (issues.length === 0) {
+                issuesList.innerHTML = '<p>No issues found in your category.</p>';
+                return;
+            }
+
+            issuesList.innerHTML = issues.map(issue => `
+                <div class="issue-card">
+                    <div class="issue-header">
+                        <h4>${issue.title}</h4>
+                        <span class="status-badge status-${issue.status.toLowerCase().replace(' ', '-')}">${issue.status}</span>
+                    </div>
+                    <p><strong>Description:</strong> ${issue.description}</p>
+                    <p><strong>Location:</strong> ${issue.location.address || 'Not specified'}</p>
+                    <p><strong>Reported by:</strong> ${issue.user_name} (${issue.user_email})</p>
+                    <p><strong>Date:</strong> ${new Date(issue.created_at).toLocaleString()}</p>
+
+                    <div class="form-group">
+                        <label>Update Status (Email will be sent to user):</label>
+                        <select id="status-${issue._id}" onchange="updateIssueStatus('${issue._id}')" style="margin-bottom: 10px;">
+                            <option value="Pending" ${issue.status === 'Pending' ? 'selected' : ''}>Pending</option>
+                            <option value="In Progress" ${issue.status === 'In Progress' ? 'selected' : ''}>In Progress</option>
+                            <option value="Resolved" ${issue.status === 'Resolved' ? 'selected' : ''}>Resolved</option>
+                        </select>
+                        <button onclick="updateIssueStatus('${issue._id}')" class="btn-success" style="width: auto; margin-left: 10px;">
+                            Update Status
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Update issue status with email notification feedback
+        async function updateIssueStatus(issueId) {
+            const newStatus = document.getElementById(`status-${issueId}`).value;
+
+            try {
+                const response = await fetch(`${API_BASE}/staff/update`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${authToken}`
+                    },
+                    body: JSON.stringify({
+                        issue_id: issueId,
+                        status: newStatus
+                    })
+                });
+
+                const data = await response.json();
+
+                if (response.ok) {
+                    // Show success message with email notification info
+                    showNotification(`✅ Status updated to "${newStatus}" successfully! 📧 Email notification sent to the user automatically.`, 'success');
+                    loadStaffIssues();
+                } else {
+                    showNotification(`❌ Error updating status: ${data.error}`, 'error');
+                    loadStaffIssues(); // Reset
+                }
+            } catch (error) {
+                showNotification(`❌ Connection error: ${error.message}`, 'error');
+                loadStaffIssues(); // Reset
+            }
+        }
+
+        // Open admin view function
+        function openAdminView() {
+            try {
+                // First try Next.js admin dashboard (more reliable)
+                const nextAdminUrl = 'http://localhost:3000/admin/login';
+
+                // Check if Next.js server is running by making a quick request
+                fetch('http://localhost:3000/admin/login', { method: 'HEAD', mode: 'no-cors' })
+                    .then(() => {
+                        // Next.js is running, use it
+                        window.open(nextAdminUrl, '_blank');
+                        showNotification('Admin dashboard opened. Use admin@civicreport.com / admin123 to login.', 'info');
+                    })
+                    .catch(() => {
+                        // Next.js not running, try test_frontend.html
+                        try {
+                            const adminUrl = './test_frontend.html';
+                            const newWindow = window.open(adminUrl, '_blank');
+
+                            if (newWindow) {
+                                showNotification('Admin view opened in new tab. Use admin@civicreport.com / admin123 to login and see ALL issues.', 'info');
+                            } else {
+                                showNotification('Could not open admin view. Please ensure popup blockers are disabled or start Next.js server (npm run dev).', 'error');
+                            }
+                        } catch (error) {
+                            console.error('Error opening test_frontend.html:', error);
+                            showNotification('Admin view unavailable. Please start Next.js server: npm run dev', 'error');
+                        }
+                    });
+
+            } catch (error) {
+                console.error('Error in openAdminView:', error);
+                showNotification('Error opening admin view. Please check console for details.', 'error');
+            }
+        }
+
+        // Logout function
+        function logout() {
+            authToken = null;
+            currentUser = null;
+
+            if (socket) {
+                socket.disconnect();
+            }
+
+            document.getElementById('login-section').classList.remove('hidden');
+            document.getElementById('dashboard-section').classList.add('hidden');
+            document.getElementById('login-message').innerHTML = '';
+
+            showNotification('Logged out successfully', 'info');
+        }
+
+        // Specific scroll functions to prevent 404 errors
+        function scrollToIssues() {
+            try {
+                console.log('Scrolling to issues section');
+                const element = document.getElementById('issues-section');
+                if (element) {
+                    element.scrollIntoView({ behavior: 'smooth' });
+                    showNotification('Navigated to Issues section', 'success');
+                } else {
+                    showNotification('Issues section not found', 'error');
+                }
+                return false; // Prevent any navigation
+            } catch (error) {
+                console.error('Error scrolling to issues:', error);
+                showNotification('Error navigating to issues', 'error');
+                return false;
+            }
+        }
+
+        function scrollToStats() {
+            try {
+                console.log('Scrolling to stats section');
+                const element = document.getElementById('stats-section');
+                if (element) {
+                    element.scrollIntoView({ behavior: 'smooth' });
+                    showNotification('Navigated to Statistics section', 'success');
+                } else {
+                    showNotification('Statistics section not found', 'error');
+                }
+                return false; // Prevent any navigation
+            } catch (error) {
+                console.error('Error scrolling to stats:', error);
+                showNotification('Error navigating to statistics', 'error');
+                return false;
+            }
+        }
+
+        function openAdminDashboard() {
+            try {
+                console.log('Opening admin dashboard');
+                // Try Next.js admin first
+                const nextAdminUrl = 'http://localhost:3000/admin/login';
+                window.open(nextAdminUrl, '_blank');
+                showNotification('Admin dashboard opened in new tab', 'info');
+                return false; // Prevent any navigation
+            } catch (error) {
+                console.error('Error opening admin dashboard:', error);
+                showNotification('Error opening admin dashboard', 'error');
+                return false;
+            }
+        }
+
+        function refreshAllData() {
+            try {
+                console.log('Refreshing all data');
+                showNotification('Refreshing dashboard data...', 'info');
+                loadStaffIssues();
+                connectWebSocket();
+                showNotification('Dashboard data refreshed', 'success');
+                return false; // Prevent any navigation
+            } catch (error) {
+                console.error('Error refreshing data:', error);
+                showNotification('Error refreshing data', 'error');
+                return false;
+            }
+        }
+
+        // Legacy scroll function (kept for compatibility)
+        function scrollToSection(sectionId) {
+            try {
+                console.log('Attempting to scroll to section:', sectionId);
+                const element = document.getElementById(sectionId);
+
+                if (element) {
+                    element.scrollIntoView({ behavior: 'smooth' });
+                    console.log('Successfully scrolled to:', sectionId);
+                    showNotification(`Navigated to ${sectionId.replace('-', ' ').replace('_', ' ')}`, 'success');
+                } else {
+                    console.warn('Section not found:', sectionId);
+                    console.log('Available sections:', Array.from(document.querySelectorAll('[id]')).map(el => el.id));
+                    showNotification(`Section "${sectionId}" not found. Please check console for available sections.`, 'error');
+                }
+                return false; // Prevent any navigation
+            } catch (error) {
+                console.error('Error in scrollToSection:', error);
+                showNotification(`Navigation error: ${error.message}`, 'error');
+                return false;
+            }
+        }
+
+        // Refresh dashboard function
+        function refreshDashboard() {
+            showNotification('Refreshing dashboard data...', 'info');
+            loadStaffIssues();
+            connectWebSocket();
+        }
+
+        // Add section IDs for navigation
+        function addSectionIds() {
+            // Add ID to issues section if not present
+            const issuesSection = document.querySelector('.container:has(#issues-list)');
+            if (issuesSection && !issuesSection.id) {
+                issuesSection.id = 'issues-section';
+            }
+        }
+
+        // Initialize
+        window.onload = function() {
+            try {
+                addSectionIds();
+                checkBackendStatus();
+                connectWebSocket();
+                console.log('Staff dashboard initialized successfully');
+            } catch (error) {
+                console.error('Initialization error:', error);
+                showNotification(`Initialization error: ${error.message}`, 'error');
+            }
+        };
+
+        setInterval(checkBackendStatus, 30000); // Check every 30 seconds
+    </script>
+</body>
+</html>
